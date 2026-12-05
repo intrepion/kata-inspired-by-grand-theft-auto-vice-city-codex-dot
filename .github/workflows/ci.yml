@@ -14,3 +14,7 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm audit --audit-level=high
+      - name: Report authored line and branch coverage (non-blocking)
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        run: npm run coverage:report
