@@ -482,3 +482,47 @@ test("failed WebGL initialization keeps the default canvas renderer running", as
   h.tick();
   expect(edges.canvas).toHaveBeenCalledWith("setTransform", 1, 0, 0, 1, 0, 0);
 });
+
+test("Street Signal keyboard pause and weapon selector keep the UI state in sync", async () => {
+  const h = page();
+  await import("../src/streets/main");
+  h.click("#start-street");
+  h.press("p");
+  expect(h.$("#street-pause").classList.contains("street-hidden")).toBe(false);
+  expect(h.document.activeElement.id).toBe("resume-street");
+  h.press("Escape");
+  expect(h.$("#street-pause").classList.contains("street-hidden")).toBe(true);
+  h.press("1");
+  h.tick();
+  expect(h.$("#weapon").textContent).toMatch(/UNARMED/);
+  h.press("2");
+  h.tick();
+  expect(h.$("#weapon").textContent).toMatch(/PISTOL/);
+});
+
+test("classic view persists completed progress only once and keeps the brand link in place", async () => {
+  const h = page({ path: "/?mode=classic" });
+  await import("../src/main");
+  const brand = h.$(".brand");
+  const event = new h.document.defaultView.MouseEvent("click", {
+    bubbles: true,
+    cancelable: true,
+  });
+  expect(brand.dispatchEvent(event)).toBe(false);
+  h.click("#play");
+  const save = vi
+    .spyOn(edges.classic, "save")
+    .mockReturnValueOnce("committed checkpoint")
+    .mockReturnValue("committed checkpoint");
+  const setItem = vi.spyOn(h.document.defaultView.Storage.prototype, "setItem");
+  h.tick();
+  const stored = setItem.mock.calls.filter(
+    ([, value]) => value === "committed checkpoint",
+  );
+  h.tick();
+  expect(save).toHaveBeenCalled();
+  expect(stored).toHaveLength(1);
+  expect(
+    setItem.mock.calls.filter(([, value]) => value === "committed checkpoint"),
+  ).toHaveLength(1);
+});
